@@ -1,169 +1,135 @@
 # =============================================================================
-# MATRIX SYNAPSE HOMESERVER CONFIGURATION
+# MATRIX SYNAPSE HOMESERVER CONFIGURATION (PRIVATE, FEDERATION CLOSED)
 # =============================================================================
 #
-# WARNING: This is a template. Review all settings before production use.
+# This file is a fragment. Keep these from your existing config:
+#   server_name, pid_file, listeners, database, log_config, signing_key_path,
+#   macaroon_secret_key, form_secret, registration_shared_secret
+#
+# Listener (behind a reverse proxy): x_forwarded: true is REQUIRED, and expose
+# ONLY the "client" resource (no "federation") so per-IP rate limiting is
+# accurate:
+#
+# listeners:
+#   - port: 8008
+#     tls: false
+#     type: http
+#     x_forwarded: true
+#     bind_addresses: ['0.0.0.0']
+#     resources:
+#       - names: [client]
+#         compress: false
+#
+# In your reverse proxy: do not expose port 8448, block /_matrix/federation/*
+# and /_matrix/key/*, and remove .well-known/matrix/server if present.
 # =============================================================================
 
 # =============================================================================
-# FEDERATION & PRIVACY
+# FEDERATION (FULLY CLOSED)
 # =============================================================================
 
-# Trusted key servers for server discovery
-# Leave empty to use the standard Matrix key server
+# Do not send events to other servers
+send_federation: false
+
+# No external key servers
 trusted_key_servers: []
-
-# Suppress warning about missing trusted key servers
-# Recommended: true for production if you know what you're doing
 suppress_key_server_warning: true
 
-# Verify TLS certificates for federation
-# Recommended: true (security best practice)
 federation_verify_certificates: true
 
-# Restrict federation to specific domains
-# Empty = allow federation with all servers
-# To restrict: list domain names, e.g., ["matrix.org", "your-partner.com"]
+# An EMPTY whitelist ([]) disables federation entirely.
+# If this line is removed or set to null, federation is open to ALL servers.
 federation_domain_whitelist: []
 
-# Disable profile lookup over federation
-# Recommended: true for privacy
+allow_public_rooms_over_federation: false
 allow_profile_lookup_over_federation: false
-
-# Disable device name lookup over federation
-# Recommended: true for privacy
 allow_device_name_lookup_over_federation: false
 
-# Federation timeout and retry settings
-federation:
-  # Timeout for federation requests
-  client_timeout: 60s
-
-  # Short retry settings (for quick failures)
-  max_short_retry_delay: 2s
-  max_short_retries: 3
-
-  # Long retry settings (for persistent failures)
-  max_long_retry_delay: 60s
-  max_long_retries: 10
-
-  # Minimum time between retries to the same destination
-  destination_min_retry_interval: 10m
-
-  # Retry backoff multiplier
-  destination_retry_multiplier: 2
-
-  # Maximum time to keep retrying a destination
-  # Recommended: 24h (down from default 1w)
-  destination_max_retry_interval: 24h
+# Do not contact external identity servers for email/phone lookups
+enable_3pid_lookup: false
 
 # =============================================================================
 # IP RANGE BLACKLIST
 # =============================================================================
-# IMPORTANT: Uncomment and adjust these based on your network setup
-# Default blacklist prevents access to private/internal IP ranges
-# =============================================================================
+# Synapse already blocks private ranges by default when this option is unset.
+# The explicit list below makes the policy visible and adds extra ranges.
+# Per the Synapse docs, it applies to outbound requests for federation,
+# identity servers, push gateways, and third-party invite key checks.
+# It is ignored when an HTTP proxy is in use.
 
-# Uncomment and adjust as needed:
-# ip_range_blacklist:
-#   - '127.0.0.0/8'          # Localhost IPv4
-#   - '::1/128'               # Localhost IPv6
-#   - 'fe80::/10'             # Link-local IPv6
-#   - '10.0.0.0/8'            # Private network (Class A)
-#   - '172.16.0.0/12'         # Private network (Class B)
-#   - '192.168.0.0/16'        # Private network (Class C)
-#   - '100.64.0.0/10'         # Carrier-grade NAT (CGNAT)
-#   - '169.254.0.0/16'        # Link-local IPv4
-#   - '192.0.2.0/24'          # Documentation (TEST-NET-1)
-#   - '198.51.100.0/24'       # Documentation (TEST-NET-2)
-#   - '203.0.113.0/24'        # Documentation (TEST-NET-3)
-#   - '198.18.0.0/15'         # Benchmarking
-#   - '0.0.0.0/8'             # Invalid/unroutable
-#   - '192.88.99.0/24'        # 6to4 relay
-#   - '224.0.0.0/4'           # Multicast
-#   - '240.0.0.0/4'           # Reserved
-#   - 'ff00::/8'              # Multicast IPv6
-#   - 'fc00::/7'              # Unique Local IPv6
-#   - '2001:db8::/32'         # Documentation IPv6
+ip_range_blacklist:
+  - '127.0.0.0/8'
+  - '10.0.0.0/8'
+  - '172.16.0.0/12'
+  - '192.168.0.0/16'
+  - '100.64.0.0/10'
+  - '192.0.0.0/24'
+  - '169.254.0.0/16'
+  - '192.88.99.0/24'
+  - '198.18.0.0/15'
+  - '192.0.2.0/24'
+  - '198.51.100.0/24'
+  - '203.0.113.0/24'
+  - '224.0.0.0/4'
+  - '240.0.0.0/4'
+  - '::1/128'
+  - 'fe80::/10'
+  - 'fc00::/7'
+  - '2001:db8::/32'
+  - 'ff00::/8'
+  - 'fec0::/10'
 
-# Whitelist specific IPs even if they're in blacklist
-# Example: If you have internal services, add them here
+# Exceptions for the same outbound requests (e.g., a push gateway that is only
+# reachable on your internal network), for example:
+#   - '10.0.0.10/32'
 ip_range_whitelist: []
 
 # =============================================================================
 # PRESENCE
 # =============================================================================
-# Presence allows users to see online/offline status of others
-# =============================================================================
 
 presence:
-  # Enable/disable presence
-  # Recommended: false for production (reduces federation traffic)
   enabled: false
-
-  # Include offline users in sync responses
-  # Recommended: false (reduces payload size)
   include_offline_users_on_sync: false
 
 # =============================================================================
-# PROFILE PRIVACY
+# PROFILE & DIRECTORY PRIVACY
 # =============================================================================
 
-# Require authentication for profile requests
-# Recommended: true (security best practice)
 require_auth_for_profile_requests: true
-
-# Only allow profile requests from users who share a room
-# Recommended: true (privacy best practice)
 limit_profile_requests_to_users_who_share_rooms: true
-
-# Include profile data on invite
-# Recommended: false (privacy)
 include_profile_data_on_invite: false
+
+user_directory:
+  enabled: true
+  search_all_users: false
+  prefer_local_users: true
+  exclude_remote_users: true
+  show_locked_users: false
+
+allow_public_rooms_without_auth: false
+enable_room_list_search: false
 
 # =============================================================================
 # STATISTICS & METRICS
 # =============================================================================
 
-# Send anonymous statistics to Matrix.org
-# Recommended: false for privacy (or true to support the project)
 report_stats: false
-
-# Enable Prometheus metrics endpoint
-# Recommended: false unless you have monitoring
 enable_metrics: false
 
-# Which metrics to expose
-metrics_flags:
-  known_servers: false
-
 # =============================================================================
-# MEDIA STORE
+# MEDIA
 # =============================================================================
 
-# Require authentication to access media
-# Recommended: true (security best practice)
 enable_authenticated_media: true
-
-# Enable media repository
-# Recommended: true
 enable_media_repo: true
-
-# Path to store media files
-# Make sure this directory exists and is writable
 media_store_path: /data/media_store
 
-# Maximum upload size per file
-# Recommended: 100M (adjust based on your needs)
+# Maximum size per file (adjust to your needs)
 max_upload_size: 50M
-
-# Maximum pending media uploads per user
 max_pending_media_uploads: 10
-
-# Time after which unused media is considered for cleanup
 unused_expiration_time: 48h
 
-# Avatar settings
 max_avatar_size: 5M
 allowed_avatar_mimetypes:
   - image/png
@@ -171,11 +137,7 @@ allowed_avatar_mimetypes:
   - image/gif
   - image/webp
 
-# Dynamic thumbnail generation
 dynamic_thumbnails: true
-
-# Thumbnail sizes to generate
-# Format: width, height, method (crop/scale)
 thumbnail_sizes:
   - width: 32
     height: 32
@@ -190,191 +152,104 @@ thumbnail_sizes:
     height: 600
     method: scale
 
-# Maximum image pixels (width × height)
-# 32M pixels ≈ 8000×4000 pixels
 max_image_pixels: 32M
 
-# Remote media download rate limiting
-remote_media_download_burst_count: 500
-remote_media_download_per_second: 2M # 2 MB/s
-
-# Disable URL preview
-# Recommended: false for privacy and security
+# false = URL previews are DISABLED (the server makes no requests to outside
+# sites, so it leaks neither the server IP nor the content of links)
 url_preview_enabled: false
 
-# Media retention settings
+# Local media is purged only if it has NOT been accessed for 90 days (the
+# creation time is used if it was never accessed). Media that is still being
+# viewed stays, even if the message that referenced it was purged.
 media_retention:
-  # How long to keep local media
-  # Recommended: 90d (sync with redaction_retention_period)
   local_media_lifetime: 90d
 
-  # How long to keep remote media
-  remote_media_lifetime: 14d
-
 # =============================================================================
-# REGISTRATION
+# REGISTRATION (SSO / ADMIN ONLY)
 # =============================================================================
+# SSO login can still create accounts even with enable_registration: false.
 
-# Enable new user registration
-# Recommended: false for production (use admin or SSO)
 enable_registration: false
-
-# Allow registration without verification
-# Recommended: false (requires enable_registration: true)
 enable_registration_without_verification: false
-
-# Require 3PID (email/phone) for registration
 registrations_require_3pid: []
-
-# Require registration token
 registration_requires_token: false
-
-# Allow guest access
-# Recommended: false (security)
 allow_guest_access: false
 
 # =============================================================================
-# CAPTCHA
+# CAPTCHA (unused while registration is closed)
 # =============================================================================
 
-# Enable reCAPTCHA verification for registration
-# Recommended: true if enable_registration is true
-# IMPORTANT: Requires Google reCAPTCHA v2 ("I'm not a robot" Checkbox)
 enable_registration_captcha: false
-
-# Public key (Site key) for reCAPTCHA
-# Get this from https://www.google.com/recaptcha
 recaptcha_public_key: "YOUR_RECAPTCHA_PUBLIC_KEY"
-
-# Private key (Secret key) for reCAPTCHA
-# Get this from https://www.google.com/recaptcha
 recaptcha_private_key: "YOUR_RECAPTCHA_PRIVATE_KEY"
-
-# Endpoint used to verify reCAPTCHA responses
-# Recommended: https://www.recaptcha.net/recaptcha/api/siteverify
 recaptcha_siteverify_api: "https://www.recaptcha.net/recaptcha/api/siteverify"
 
 # =============================================================================
 # BRIDGES
 # =============================================================================
-# Application service configuration files for bridges
-# =============================================================================
 
 # app_service_config_files:
-#   # Telegram bridge
 #   - /data/mautrix-telegram-registration.yaml
-#   # WhatsApp bridge
 #   - /data/mautrix-whatsapp-registration.yaml
-#   # Add more bridges as needed:
-#   # - /data/mautrix-signal-registration.yaml
-#   # - /data/mautrix-discord-registration.yaml
 
 # =============================================================================
-# RETENTION POLICY
-# =============================================================================
-# Automatically delete old messages
+# RETENTION POLICY (90 DAYS)
 # =============================================================================
 
 retention:
-  # Enable message retention
   enabled: true
 
-  # Default policy for all rooms
   default_policy:
-    # Minimum lifetime (messages younger than this are never deleted)
     min_lifetime: 1d
-    # Maximum lifetime (messages older than this are deleted)
     max_lifetime: 90d
 
-  # Allowed lifetime ranges (users can override within these limits)
+  # Users/rooms cannot set a retention period outside this range
   allowed_lifetime_min: 1d
   allowed_lifetime_max: 90d
 
-  # Purge jobs for different lifetime ranges
   purge_jobs:
-    # For messages with max_lifetime <= 7d, check every 12h
-    - longest_max_lifetime: 7d
-      interval: 12h
+    - interval: 12h
 
-    # For messages 7d < max_lifetime <= 30d, check every 24h
-    - shortest_max_lifetime: 7d
-      longest_max_lifetime: 30d
-      interval: 24h
+# How long the content of redacted events stays in the database.
+# Shorter is more private.
+redaction_retention_period: 7d
 
-    # For messages 30d < max_lifetime <= 90d, check every 48h
-    - shortest_max_lifetime: 30d
-      longest_max_lifetime: 90d
-      interval: 48h
+# How long user IP addresses and user agents are kept
+user_ips_max_age: 14d
 
-# How long to keep redactions
-# Recommended: sync with media_retention
-redaction_retention_period: 90d
-
-# How long to keep user IP addresses
-user_ips_max_age: 30d
-
-# How long to keep forgotten rooms
-forgotten_room_retention_period: 90d
-
-# =============================================================================
-# PUBLIC DIRECTORY
-# =============================================================================
-
-# Allow public rooms without authentication
-# Recommended: false (security)
-allow_public_rooms_without_auth: false
-
-# Allow public rooms over federation
-# Recommended: false (privacy)
-allow_public_rooms_over_federation: false
-
-# Enable room list search
-# Recommended: false (reduces server load)
-enable_room_list_search: false
+# Rooms forgotten by all local members are purged after this period
+forgotten_room_retention_period: 7d
 
 # =============================================================================
 # RATE LIMITING
 # =============================================================================
-# These settings protect your server from abuse
-# =============================================================================
+# Requires x_forwarded: true on the listener (see the note at the top).
 
-# Rate limiting for sending messages
 rc_message:
   per_second: 5.0
   burst_count: 15.0
 
-# Rate limiting for registration
 rc_registration:
   per_second: 0.1
   burst_count: 2.0
 
-# Rate limiting for login
 rc_login:
-  # Per IP address
+  # Synapse defaults (0.003/s is roughly 1 attempt per 5 minutes after the burst)
   address:
-    per_second: 0.05 # 1 attempt per 20 seconds
+    per_second: 0.003
     burst_count: 5.0
-  # Per account
   account:
-    per_second: 0.05 # 1 attempt per 20 seconds
+    per_second: 0.003
     burst_count: 5.0
-  # Failed attempts
   failed_attempts:
     per_second: 0.1
     burst_count: 3.0
 
-# Rate limiting for room joins
 rc_joins:
-  # Local joins
   local:
     per_second: 0.2
     burst_count: 10.0
-  # Remote joins (federation)
-  remote:
-    per_second: 0.01
-    burst_count: 5.0
 
-# Rate limiting for invites
 rc_invites:
   per_room:
     per_second: 0.2
@@ -383,236 +258,93 @@ rc_invites:
     per_second: 0.005
     burst_count: 5.0
 
-# Rate limiting for media creation
-rc_media_create:
-  per_second: 10.0
-  burst_count: 50.0
-
 # =============================================================================
 # CACHING
 # =============================================================================
-# Optimize performance with caching
-# =============================================================================
-
-# Maximum number of events to cache in memory
-# RAM estimation: ~1KB per event (can be more)
-# Adjust based on available RAM:
-#   < 4GB: 10K
-#   4-8GB: 25K-50K
-#   > 8GB: 100K
-event_cache_size: 50K
 
 caches:
-  # Global cache size multiplier
-  # 1.0 = default, 1.5 = 50% more cache, etc.
-  # Recommended: 1.5 (good balance of performance and memory)
+  # Synapse default is 0.5 (half-size caches). 1.0 doubles cache memory use:
+  # lower it back to 0.5 on small devices such as a Raspberry Pi.
   global_factor: 1.0
-
-  # Per-cache overrides
-  per_cache_factors:
-    # Cache for users who share rooms with a user
-    get_users_who_share_room_with_user: 2.0
-    # State group cache
-    "*stateGroupCache*": 2.0
-    # Rooms for user
-    get_rooms_for_user: 1.5
-    # Auth events
-    auth_events: 1.5
-    # Generic event cache
-    "*getEvent*": 1.5
-
-  # Enable cache expiration
   expire_caches: true
-
-  # How long to keep cache entries
-  cache_entry_ttl: 2h
-
-  # How long to cache sync responses
+  cache_entry_ttl: 30m
   sync_response_cache_duration: 2m
 
 # =============================================================================
-# SEARCH & DIRECTORY
+# ROOMS
 # =============================================================================
 
-# User directory settings
-user_directory:
-  # Enable user directory
-  enabled: true
-
-  # Search all users (including those with no public profile)
-  search_all_users: false
-
-  # Prefer local users in search results
-  prefer_local_users: true
-
-  # Exclude remote users (from other servers)
-  # Recommended: false (include remote users for better UX)
-  exclude_remote_users: true
-
-  # Show locked users (disabled/deactivated)
-  show_locked_users: false
-
-# =============================================================================
-# ROOM SETTINGS
-# =============================================================================
-
-# Default room version
-# Recommended: "12" (latest stable version)
+# Federation is closed, so room version compatibility with other servers
+# does not matter. Make sure your Synapse version supports room v12.
 default_room_version: "12"
 
-# Enable encryption by default for new rooms
-# Options: "all", "off", or "invite"
+# Options: "all", "invite", "off"
 encryption_enabled_by_default_for_room_type: "all"
 
-# Forget rooms when user leaves
-# Recommended: true (privacy)
 forget_rooms_on_leave: true
-
-# Rooms to exclude from sync (for performance)
-exclude_rooms_from_sync: []
 
 # =============================================================================
 # ALIAS & PUBLICATION RULES
 # =============================================================================
-# Control who can create room aliases and publish rooms
-# =============================================================================
+# REPLACE @admin:YOUR_DOMAIN_HERE with your admin MXID.
 
-# Rules for creating room aliases
 alias_creation_rules:
-  # Only admin can create aliases
   - user_id: "@admin:YOUR_DOMAIN_HERE"
     action: allow
-  # Deny everyone else
   - action: deny
 
-# Rules for publishing rooms to the public directory
 room_list_publication_rules:
-  # Only admin can publish rooms
   - user_id: "@admin:YOUR_DOMAIN_HERE"
     action: allow
-  # Deny everyone else
   - action: deny
-
-# Override default power levels for new rooms
-# Leave empty to use default
-default_power_level_content_override: {}
 
 # =============================================================================
 # SESSION MANAGEMENT
 # =============================================================================
 
-# How long a session can last before re-authentication
-# Recommended: 30d (security vs convenience balance)
 session_lifetime: 30d
-
-# Refresh token lifetime
-# Recommended: 7d (short for security)
 refresh_token_lifetime: 7d
+refreshable_access_token_lifetime: 15m
 
-# Non-refreshable access token lifetime
-nonrefreshable_access_token_lifetime: 24h
+# nonrefreshable_access_token_lifetime is intentionally unset: bots, bridges,
+# and older clients that do not support refresh tokens would be forcibly
+# logged out.
 
-# Refreshable access token lifetime
-refreshable_access_token_lifetime: 24h
-
-# UI authentication session timeout
 ui_auth:
   session_timeout: 120s
 
-# Login via existing session
 login_via_existing_session:
-  # Enable/disable
   enabled: false
-  # Require UI auth
-  require_ui_auth: true
-  # Token timeout
-  token_timeout: 10m
 
-# =============================================================================
-# DEVICE MANAGEMENT
-# =============================================================================
-
-# Delete stale devices after this period
-# Recommended: 30d (security)
 delete_stale_devices_after: 30d
 
-# Dummy events threshold for device lists
-dummy_events_threshold: 5
-
 # =============================================================================
-# BACKGROUND UPDATES
+# SSO (OIDC)
 # =============================================================================
-# Settings for background processes
-# =============================================================================
-
-background_updates:
-  # Duration per background update in milliseconds
-  background_update_duration_ms: 200
-
-  # Enable sleeping between updates
-  sleep_enabled: true
-
-  # Sleep duration in milliseconds
-  sleep_duration_ms: 500
-
-  # Minimum batch size for updates
-  min_batch_size: 5
-
-  # Default batch size for updates
-  default_batch_size: 200
-
-# =============================================================================
-# SSO / JWT (TEMPLATE)
-# =============================================================================
-# Configure Single Sign-On providers
-# =============================================================================
+# Redirect URI in your OIDC provider:
+#   https://<synapse-domain>/_synapse/client/oidc/callback
+# Backchannel logout URL in your OIDC provider:
+#   https://<synapse-domain>/_synapse/client/oidc/backchannel_logout
+# When migrating EXISTING users to SSO, temporarily set
+# allow_existing_users: true.
 
 # oidc_providers:
-#   # Authentik SSO provider
-#   - idp_id: authentik # Unique identifier
-#     idp_name: SSO # Display name
-#     discover: true # Use OIDC discovery endpoint
-#     backchannel_logout_enabled: true # Enable logout from SSO
+#   - idp_id: oidc
+#     idp_name: SSO
+#     discover: true
 #     issuer: "https://auth.domain.com/application/o/<application_slug>/"
-#     client_id: "<Client ID from authentik>"
-#     client_secret: "<Client Secret from authentik>"
-#     scopes:
-#       - "openid"
-#       - "profile"
-#       - "email"
+#     client_id: "<Client ID from your OIDC provider>"
+#     client_secret: "<Client Secret from your OIDC provider>"
+#     backchannel_logout_enabled: true
+#     allow_existing_users: false
+#     scopes: ["openid", "profile", "email"]
 #     user_mapping_provider:
 #       config:
-#         # Template for username (MXID localpart)
 #         localpart_template: "{{ user.preferred_username }}"
-#         # Template for display name
-#         display_name_template: "{{ user.preferred_username|capitalize }}"
-
-# Add more providers as needed:
-# - idp_id: google
-#   idp_name: Google
-#   discover: true
-#   issuer: "https://accounts.google.com"
-#   client_id: "<your-client-id>"
-#   client_secret: "<your-client-secret>"
-#   scopes: ["openid", "profile", "email"]
-
-# =============================================================================
-# JWT Authentication
-# =============================================================================
-# JSON Web Token authentication for APIs
-# =============================================================================
-
-# jwt_config:
-#   # Enable JWT authentication
-#   enabled: true
-
-#   # Secret or RSA private key
-#   # For HS256: use a strong random string (32+ chars)
-#   # For RS256: use RSA private key in PEM format
-#   secret: "<Client Secret from authentik>"
-
-#   # Algorithm:
-#   #   - HS256: Symmetric (shared secret) - simpler
-#   #   - RS256: Asymmetric (RSA) - more secure
-#   # WARNING: RS256 requires a PEM-encoded RSA private key, not a client secret!
-#   algorithm: "RS256"
+#         display_name_template: "{{ user.name }}"
+#         email_template: "{{ user.email }}"
+#
+# Optional (SSO-only). Enable ONLY after SSO is proven to work and you have
+# an admin recovery path:
+# password_config:
+#   enabled: false
