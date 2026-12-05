@@ -30,6 +30,7 @@ services:
       - SYNAPSE_ENABLE_REGISTRATION=${SYNAPSE_ENABLE_REGISTRATION:-false}
     networks:
       - matrix-network
+      - duress_integr # Remove or comment out this line if Duress is not in use
     healthcheck:
       test: ["CMD", "curl", "-fSs", "http://localhost:8008/health"]
       interval: 30s
@@ -182,3 +183,7 @@ networks:
     external: true
     name: matrix-network
     driver: bridge
+# Remove or comment out this block if Duress is not in use
+  duress_integr:
+    external: true
+    name: duress_integr

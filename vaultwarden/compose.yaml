@@ -44,6 +44,7 @@ services:
         compress: "true"
     networks:
       - vaultwarden_network
+      - duress_integr # Remove or comment out this line if Duress is not in use
     depends_on:
       redis:
         condition: service_healthy
@@ -126,3 +127,7 @@ networks:
   vaultwarden_network:
     name: vaultwarden_network
     driver: bridge
+# Remove or comment out this block if Duress is not in use
+  duress_integr:
+    external: true
+    name: duress_integr
