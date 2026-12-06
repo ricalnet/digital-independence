@@ -67,6 +67,7 @@ services:
       - IP_HEADER=${IP_HEADER:-X-Forwarded-For}
       - ENABLE_DB_WAL=${ENABLE_DB_WAL:-true}
       - EXTENDED_LOGGING=${EXTENDED_LOGGING:-false}
+      - ALLOWED_IFRAME_ANCESTORS=${ALLOWED_IFRAME_ANCESTORS:-https://privoss.web.id}
     stop_grace_period: 30s
 
   redis:
