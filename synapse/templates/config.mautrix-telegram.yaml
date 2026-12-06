@@ -20,7 +20,7 @@ homeserver:
 appservice:
     address: http://mautrix-telegram:29317
     public_address: https://bridge.example.com
-    hostname: 0.0.0.0  
+    hostname: 0.0.0.0
     port: 29317
     id: telegram
     bot:

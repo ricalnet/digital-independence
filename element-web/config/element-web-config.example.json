@@ -1,7 +1,8 @@
 {
     "default_server_config": {
         "m.homeserver": {
-            "base_url": "https://matrix.yourdomain.com"
+            "base_url": "https://matrix.domain.com",
+            "server_name": "yourdomain.com"
         }
     },
     "disable_custom_urls": true,

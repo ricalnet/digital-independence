@@ -10,15 +10,29 @@
 # ONLY the "client" resource (no "federation") so per-IP rate limiting is
 # accurate:
 #
+# server_name: "your-domain.com"
+# public_baseurl: "https://matrix.your-domain.com/"
+# pid_file: /data/homeserver.pid
 # listeners:
 #   - port: 8008
+#     resources:
+#     - compress: false
+#       names:
+#       - client
+#       - federation
 #     tls: false
 #     type: http
 #     x_forwarded: true
-#     bind_addresses: ['0.0.0.0']
-#     resources:
-#       - names: [client]
-#         compress: false
+# database:
+#   name: psycopg2
+#   args:
+#     user: synapse
+#     password: CHANGE_ME_SYNAPSE_POSTGRES_PASSWORD
+#     database: synapse
+#     host: postgres
+#     port: 5432
+#     cp_min: 5
+#     cp_max: 10
 #
 # In your reverse proxy: do not expose port 8448, block /_matrix/federation/*
 # and /_matrix/key/*, and remove .well-known/matrix/server if present.

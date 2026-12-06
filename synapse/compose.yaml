@@ -14,7 +14,8 @@ services:
     volumes:
       - ./synapse-data:/data
     environment:
-      - SYNAPSE_SERVER_NAME=${SYNAPSE_SERVER_NAME:-matrix.ricalnet.my.id}
+      - SYNAPSE_SERVER_NAME=${SYNAPSE_SERVER_NAME:-yourdomain.com}
+      - SYNAPSE_PUBLIC_BASEURL=${SYNAPSE_PUBLIC_BASEURL:-matrix.domain.com}
       - SYNAPSE_REPORT_STATS=${SYNAPSE_REPORT_STATS:-no}
       - SYNAPSE_CONFIG_PATH=/data/homeserver.yaml
       - SYNAPSE_POSTGRES_HOST=postgres

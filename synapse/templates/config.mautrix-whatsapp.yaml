@@ -1,7 +1,8 @@
 bridge:
     permissions:
-        '*': user
-        '@username_anda:matrix.yourdomain.com': admin
+        "*": relay
+        'example.com': user
+        '@admin:example.com': admin
 
 database:
     type: postgres
