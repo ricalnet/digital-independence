@@ -58,4 +58,4 @@ encryption:
         disable_device_change_key_rotation: false
 
     logging:
-        min_level: info
+        min_level: warn
