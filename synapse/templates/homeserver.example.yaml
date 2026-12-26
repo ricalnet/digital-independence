@@ -7,8 +7,8 @@
 #   macaroon_secret_key, form_secret, registration_shared_secret
 #
 # Listener (behind a reverse proxy): x_forwarded: true is REQUIRED, and expose
-# ONLY the "client" resource (no "federation") so per-IP rate limiting is
-# accurate:
+# ONLY the "client" and "openid" resources (no "federation"). "openid" is used
+# by Element Call:
 #
 # server_name: "your-domain.com"
 # public_baseurl: "https://matrix.your-domain.com/"
@@ -19,7 +19,7 @@
 #     - compress: false
 #       names:
 #       - client
-#       - federation
+#       - openid
 #     tls: false
 #     type: http
 #     x_forwarded: true
@@ -36,6 +36,9 @@
 #
 # In your reverse proxy: do not expose port 8448, block /_matrix/federation/*
 # and /_matrix/key/*, and remove .well-known/matrix/server if present.
+# Set client_max_body_size to match max_upload_size.
+# Exception, ONLY with Element Call: allow
+# /_matrix/federation/v1/openid/userinfo and serve .well-known/matrix/server.
 # =============================================================================
 
 # =============================================================================
@@ -103,7 +106,7 @@ ip_range_whitelist: []
 # =============================================================================
 
 presence:
-  enabled: false
+  enabled: true
   include_offline_users_on_sync: false
 
 # =============================================================================
@@ -111,18 +114,18 @@ presence:
 # =============================================================================
 
 require_auth_for_profile_requests: true
-limit_profile_requests_to_users_who_share_rooms: true
-include_profile_data_on_invite: false
+limit_profile_requests_to_users_who_share_rooms: false
+include_profile_data_on_invite: true
 
 user_directory:
   enabled: true
-  search_all_users: false
+  search_all_users: true
   prefer_local_users: true
   exclude_remote_users: true
   show_locked_users: false
 
 allow_public_rooms_without_auth: false
-enable_room_list_search: false
+enable_room_list_search: true
 
 # =============================================================================
 # STATISTICS & METRICS
@@ -130,6 +133,10 @@ enable_room_list_search: false
 
 report_stats: false
 enable_metrics: false
+
+# Do not send message text to push gateways
+push:
+  include_content: false
 
 # =============================================================================
 # MEDIA
@@ -140,9 +147,14 @@ enable_media_repo: true
 media_store_path: /data/media_store
 
 # Maximum size per file (adjust to your needs)
-max_upload_size: 50M
+max_upload_size: 500M
 max_pending_media_uploads: 10
 unused_expiration_time: 48h
+
+# Upload quota per user, limits abuse of public signup
+media_upload_limits:
+  - time_period: 24h
+    max_size: 2G
 
 max_avatar_size: 5M
 allowed_avatar_mimetypes:
@@ -151,7 +163,7 @@ allowed_avatar_mimetypes:
   - image/gif
   - image/webp
 
-dynamic_thumbnails: true
+dynamic_thumbnails: false
 thumbnail_sizes:
   - width: 32
     height: 32
@@ -161,6 +173,9 @@ thumbnail_sizes:
     method: crop
   - width: 320
     height: 240
+    method: scale
+  - width: 640
+    height: 480
     method: scale
   - width: 800
     height: 600
@@ -179,15 +194,20 @@ media_retention:
   local_media_lifetime: 90d
 
 # =============================================================================
-# REGISTRATION (SSO / ADMIN ONLY)
+# REGISTRATION (CLOSED, LOGIN VIA SSO ONLY)
 # =============================================================================
-# SSO login can still create accounts even with enable_registration: false.
+# Accounts are created on first SSO login (see the SSO section).
 
 enable_registration: false
 enable_registration_without_verification: false
 registrations_require_3pid: []
 registration_requires_token: false
 allow_guest_access: false
+enable_3pid_changes: false
+
+# SSO only. To roll back, set enabled: true.
+password_config:
+  enabled: false
 
 # =============================================================================
 # CAPTCHA (unused while registration is closed)
@@ -229,7 +249,7 @@ retention:
 redaction_retention_period: 7d
 
 # How long user IP addresses and user agents are kept
-user_ips_max_age: 14d
+user_ips_max_age: 1d
 
 # Rooms forgotten by all local members are purged after this period
 forgotten_room_retention_period: 7d
@@ -241,11 +261,11 @@ forgotten_room_retention_period: 7d
 
 rc_message:
   per_second: 5.0
-  burst_count: 15.0
+  burst_count: 30.0
 
 rc_registration:
-  per_second: 0.1
-  burst_count: 2.0
+  per_second: 0.01
+  burst_count: 3.0
 
 rc_login:
   # Synapse defaults (0.003/s is roughly 1 attempt per 5 minutes after the burst)
@@ -271,6 +291,14 @@ rc_invites:
   per_user:
     per_second: 0.005
     burst_count: 5.0
+
+rc_delayed_event_mgmt:
+  per_second: 1.0
+  burst_count: 20.0
+
+rc_media_create:
+  per_second: 5.0
+  burst_count: 30.0
 
 # =============================================================================
 # CACHING
@@ -300,24 +328,25 @@ forget_rooms_on_leave: true
 # =============================================================================
 # ALIAS & PUBLICATION RULES
 # =============================================================================
-# REPLACE @admin:YOUR_DOMAIN_HERE with your admin MXID.
+# Open to all users, with reserved names. Server admins bypass these rules.
 
 alias_creation_rules:
-  - user_id: "@admin:YOUR_DOMAIN_HERE"
-    action: allow
-  - action: deny
+  - alias: "#admin*"
+    action: deny
+  - alias: "#support*"
+    action: deny
+  - alias: "#official*"
+    action: deny
+  - action: allow
 
 room_list_publication_rules:
-  - user_id: "@admin:YOUR_DOMAIN_HERE"
-    action: allow
-  - action: deny
+  - action: allow
 
 # =============================================================================
 # SESSION MANAGEMENT
 # =============================================================================
 
-session_lifetime: 30d
-refresh_token_lifetime: 7d
+# session_lifetime and refresh_token_lifetime are unset: users stay logged in.
 refreshable_access_token_lifetime: 15m
 
 # nonrefreshable_access_token_lifetime is intentionally unset: bots, bridges,
@@ -330,7 +359,31 @@ ui_auth:
 login_via_existing_session:
   enabled: false
 
-delete_stale_devices_after: 30d
+delete_stale_devices_after: 180d
+
+# =============================================================================
+# CALLS
+# =============================================================================
+
+# Needed by Element Call (also enables delayed events)
+max_event_delay_duration: 24h
+experimental_features:
+  msc4222_enabled: true
+
+# Uncomment ONLY after LiveKit + lk-jwt-service are running, and add
+# msc4143_enabled: true under experimental_features:
+# matrix_rtc:
+#   transports:
+#     - type: livekit
+#       livekit_service_url: "https://rtc.your-domain.com/livekit/jwt"
+
+# Legacy 1:1 calls, after coturn is running:
+# turn_uris:
+#   - "turn:turn.your-domain.com:3478?transport=udp"
+#   - "turn:turn.your-domain.com:3478?transport=tcp"
+# turn_shared_secret: "CHANGE_ME_TURN_SECRET"
+# turn_user_lifetime: 1h
+# turn_allow_guests: false
 
 # =============================================================================
 # SSO (OIDC)
@@ -341,6 +394,8 @@ delete_stale_devices_after: 30d
 #   https://<synapse-domain>/_synapse/client/oidc/backchannel_logout
 # When migrating EXISTING users to SSO, temporarily set
 # allow_existing_users: true.
+
+# REPLACE issuer, client_id and client_secret BEFORE restarting.
 
 # oidc_providers:
 #   - idp_id: oidc
@@ -357,8 +412,3 @@ delete_stale_devices_after: 30d
 #         localpart_template: "{{ user.preferred_username }}"
 #         display_name_template: "{{ user.name }}"
 #         email_template: "{{ user.email }}"
-#
-# Optional (SSO-only). Enable ONLY after SSO is proven to work and you have
-# an admin recovery path:
-# password_config:
-#   enabled: false
