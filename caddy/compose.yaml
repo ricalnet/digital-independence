@@ -1,6 +1,6 @@
 services:
   caddy:
-    image: git.ricalnet.my.id/rical/caddy:2-alpine
+    image: git.privoss.web.id/rical/caddy:2-alpine
     container_name: caddy
     restart: unless-stopped
 
