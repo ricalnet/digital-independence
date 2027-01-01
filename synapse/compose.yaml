@@ -1,4 +1,18 @@
 services:
+  mas:
+    image: ghcr.io/element-hq/matrix-authentication-service:1.31.1
+    container_name: mas
+    restart: unless-stopped
+    command: ["server"]
+    environment:
+      - MAS_CONFIG=/config/config.yaml
+    volumes:
+      - ./mas-data/config.yaml:/config/config.yaml:ro,Z
+    ports:
+      - "127.0.0.1:9525:8080"
+    networks:
+      - matrix-network
+
   synapse:
     image: ${SYNAPSE_IMAGE:-ghcr.io/element-hq/synapse:latest}
     container_name: synapse

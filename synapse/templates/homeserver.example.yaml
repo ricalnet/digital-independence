@@ -1,45 +1,52 @@
+
+# Configuration file for Synapse.
+#
+# This is a YAML file: see [1] for a quick introduction. Note in particular
+# that *indentation is important*: all the elements of a list or dictionary
+# should have the same indentation.
+#
+# [1] https://docs.ansible.com/ansible/latest/reference_appendices/YAMLSyntax.html
+#
+# For more information on how to configure Synapse, including a complete accounting of
+# each option, go to docs/usage/configuration/config_documentation.md or
+# https://element-hq.github.io/synapse/latest/usage/configuration/config_documentation.html
+server_name: "yourdomain.com"
+public_baseurl: "https://matrix.yourdomain.com/"
+pid_file: /data/homeserver.pid
+listeners:
+  - port: 8008
+    resources:
+    - compress: false
+      names:
+      - client
+      - openid
+    tls: false
+    type: http
+    x_forwarded: true
+database:
+  name: psycopg2
+  args:
+    user: synapse
+    password: CHANGE_ME_POSTGRES_PASSWORD
+    database: synapse
+    host: postgres
+    port: 5432
+    cp_min: 5
+    cp_max: 10
+redis:
+  enabled: true
+  host: redis
+  port: 6379
+  password: "CHANGE_ME_REDIS_PASSWORD"
+
 # =============================================================================
-# MATRIX SYNAPSE HOMESERVER CONFIGURATION (PRIVATE, FEDERATION CLOSED)
+# MATRIX AUTHENTICATION SERVICE (MAS)
 # =============================================================================
-#
-# This file is a fragment. Keep these from your existing config:
-#   server_name, pid_file, listeners, database, log_config, signing_key_path,
-#   macaroon_secret_key, form_secret, registration_shared_secret
-#
-# Listener (behind a reverse proxy): x_forwarded: true is REQUIRED, and expose
-# ONLY the "client" and "openid" resources (no "federation"). "openid" is used
-# by Element Call:
-#
-# server_name: "your-domain.com"
-# public_baseurl: "https://matrix.your-domain.com/"
-# pid_file: /data/homeserver.pid
-# listeners:
-#   - port: 8008
-#     resources:
-#     - compress: false
-#       names:
-#       - client
-#       - openid
-#     tls: false
-#     type: http
-#     x_forwarded: true
-# database:
-#   name: psycopg2
-#   args:
-#     user: synapse
-#     password: CHANGE_ME_SYNAPSE_POSTGRES_PASSWORD
-#     database: synapse
-#     host: postgres
-#     port: 5432
-#     cp_min: 5
-#     cp_max: 10
-#
-# In your reverse proxy: do not expose port 8448, block /_matrix/federation/*
-# and /_matrix/key/*, and remove .well-known/matrix/server if present.
-# Set client_max_body_size to match max_upload_size.
-# Exception, ONLY with Element Call: allow
-# /_matrix/federation/v1/openid/userinfo and serve .well-known/matrix/server.
-# =============================================================================
+# the secret must match matrix.secret in the MAS config
+matrix_authentication_service:
+  enabled: true
+  endpoint: "http://mas:8080/"
+  secret: "CHANGE_ME_SHARED_SECRET"
 
 # =============================================================================
 # FEDERATION (FULLY CLOSED)
@@ -147,7 +154,7 @@ enable_media_repo: true
 media_store_path: /data/media_store
 
 # Maximum size per file (adjust to your needs)
-max_upload_size: 500M
+max_upload_size: 100M
 max_pending_media_uploads: 10
 unused_expiration_time: 48h
 
@@ -205,18 +212,20 @@ registration_requires_token: false
 allow_guest_access: false
 enable_3pid_changes: false
 
-# SSO only. To roll back, set enabled: true.
 password_config:
-  enabled: true
+  enabled: false
+
+login_via_existing_session:
+  enabled: false
 
 # =============================================================================
 # CAPTCHA (unused while registration is closed)
 # =============================================================================
 
 enable_registration_captcha: false
-recaptcha_public_key: "YOUR_RECAPTCHA_PUBLIC_KEY"
-recaptcha_private_key: "YOUR_RECAPTCHA_PRIVATE_KEY"
-recaptcha_siteverify_api: "https://www.recaptcha.net/recaptcha/api/siteverify"
+# recaptcha_public_key: "YOUR_RECAPTCHA_PUBLIC_KEY"
+# recaptcha_private_key: "YOUR_RECAPTCHA_PRIVATE_KEY"
+# recaptcha_siteverify_api: "https://www.recaptcha.net/recaptcha/api/siteverify"
 
 # =============================================================================
 # BRIDGES
@@ -263,22 +272,6 @@ forgotten_room_retention_period: 7d
 rc_message:
   per_second: 5.0
   burst_count: 30.0
-
-rc_registration:
-  per_second: 0.01
-  burst_count: 3.0
-
-rc_login:
-  # Synapse defaults (0.003/s is roughly 1 attempt per 5 minutes after the burst)
-  address:
-    per_second: 0.003
-    burst_count: 5.0
-  account:
-    per_second: 0.003
-    burst_count: 5.0
-  failed_attempts:
-    per_second: 0.1
-    burst_count: 3.0
 
 rc_joins:
   local:
@@ -346,20 +339,6 @@ room_list_publication_rules:
 # =============================================================================
 # SESSION MANAGEMENT
 # =============================================================================
-
-# session_lifetime and refresh_token_lifetime are unset: users stay logged in.
-refreshable_access_token_lifetime: 15m
-
-# nonrefreshable_access_token_lifetime is intentionally unset: bots, bridges,
-# and older clients that do not support refresh tokens would be forcibly
-# logged out.
-
-ui_auth:
-  session_timeout: 120s
-
-login_via_existing_session:
-  enabled: false
-
 delete_stale_devices_after: 180d
 
 # =============================================================================
@@ -391,31 +370,3 @@ matrix_rtc:
 # turn_shared_secret: "CHANGE_ME_TURN_SECRET"
 # turn_user_lifetime: 1d
 # turn_allow_guests: false
-
-# =============================================================================
-# SSO (OIDC)
-# =============================================================================
-# Redirect URI in your OIDC provider:
-#   https://<synapse-domain>/_synapse/client/oidc/callback
-# Backchannel logout URL in your OIDC provider:
-#   https://<synapse-domain>/_synapse/client/oidc/backchannel_logout
-# When migrating EXISTING users to SSO, temporarily set
-# allow_existing_users: true.
-
-# REPLACE issuer, client_id and client_secret BEFORE restarting.
-
-# oidc_providers:
-#   - idp_id: oidc
-#     idp_name: SSO
-#     discover: true
-#     issuer: "https://auth.domain.com/application/o/<application_slug>/"
-#     client_id: "<Client ID from your OIDC provider>"
-#     client_secret: "<Client Secret from your OIDC provider>"
-#     backchannel_logout_enabled: true
-#     allow_existing_users: false
-#     scopes: ["openid", "profile", "email"]
-#     user_mapping_provider:
-#       config:
-#         localpart_template: "{{ user.preferred_username }}"
-#         display_name_template: "{{ user.name }}"
-#         email_template: "{{ user.email }}"

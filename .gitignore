@@ -137,6 +137,7 @@ slink/.env
 # Synapse
 synapse/synapse-data/
 synapse/.env
+synapse/mas-data/
 
 # Synapse - Mautrix Bridges
 synapse/mautrix-telegram/mautrix-telegram-data/

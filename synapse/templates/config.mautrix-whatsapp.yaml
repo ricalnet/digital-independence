@@ -10,7 +10,7 @@ database:
 
 homeserver:
     address: http://synapse:8008
-    domain: matrix.yourdomain.com
+    domain: yourdomain.com
 
 appservice:
     address: http://mautrix-whatsapp:29318
@@ -27,9 +27,9 @@ encryption:
     default: true
     require: true
     appservice: false
-    msc4190: false
+    msc4190: true
     msc4392: true
-    self_sign: false
+    self_sign: true
     allow_key_sharing: false
     plaintext_mentions: false
     delete_keys:
