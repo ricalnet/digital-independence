@@ -1,0 +1,36 @@
+services:
+  livekit:
+    image: docker.io/livekit/livekit-server:latest
+    command: --config /etc/livekit.yaml
+    network_mode: host
+    restart: always
+    volumes:
+      - ./livekit.yaml:/etc/livekit.yaml:ro,Z
+
+  lk-jwt:
+    image: ghcr.io/element-hq/lk-jwt-service:0.11.0
+    network_mode: host
+    restart: always
+    environment:
+      LIVEKIT_URL: wss://matrix-rtc.your-domain.com/livekit/sfu
+      LIVEKIT_KEY: ${LIVEKIT_KEY}
+      LIVEKIT_SECRET: ${LIVEKIT_SECRET}
+      LIVEKIT_JWT_BIND: 127.0.0.1:8080
+      LIVEKIT_HS_SERVER_NAME: your-domain.com
+      LIVEKIT_AS_REGISTRATION_FILE: /etc/registration.yaml
+      LIVEKIT_CS_API_URL_OVERRIDES: your-domain.com=https://matrix.your-domain.com
+    volumes:
+      - ./registration.yaml:/etc/registration.yaml:ro,Z
+
+  caddy:
+    image: docker.io/library/caddy:2
+    network_mode: host
+    restart: always
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro,Z
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

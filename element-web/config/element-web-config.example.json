@@ -1,8 +1,8 @@
 {
     "default_server_config": {
         "m.homeserver": {
-            "base_url": "https://matrix.domain.com",
-            "server_name": "yourdomain.com"
+            "base_url": "https://matrix.privoss.web.id",
+            "server_name": "privoss.web.id"
         }
     },
     "disable_custom_urls": true,
@@ -10,26 +10,40 @@
     "disable_guests": true,
     "force_verification": true,
     "disable_3pid_login": true,
-    
-    "brand": "Your Brand Name",
+
+    "brand": "Privoss Chat",
     "default_theme": "dark",
-    "help_url": "your-domain.com/help",
-    "help_encryption_url": "your-domain.com/help",
-    
+    "help_url": "mailto:contact@privoss.web.id",
+    "help_encryption_url": "mailto:contact@privoss.web.id",
+
     "branding": {
-        "auth_header_logo_url": "https://yourdomain.com/assets/logo.svg",
-        "welcome_background_url": "https://yourdomain.com/assets/background.jpg",
-        "logo_link_url": "https://yourdomain.com",
+        "auth_header_logo_url": "https://cloud.privoss.web.id/s/gCZpzWkptZjzMYE/preview",
+        "welcome_background_url": "https://cloud.privoss.web.id/s/nzb5CJHTyBDHnMX/preview",
+        "logo_link_url": "https://privoss.web.id",
         "auth_footer_links": [
-            { "text": "User Guide", "url": "https://yourdomain.com/guide" },
-            { "text": "Privacy Policy", "url": "https://yourdomain.com/privacy" }
+            { "text": "Home", "url": "https://privoss.web.id" },
+            { "text": "Privacy Policy", "url": "https://privoss.web.id/privacy" },
+            { "text": "Terms of Service", "url": "https://privoss.web.id/terms-of-service" }
         ]
     },
 
     "user_notice": {
-        "title": "System Maintenance Announcement",
-        "description": "The system will undergo scheduled maintenance on Saturday at 10:00 PM EST. Please ensure your work is saved.",
+        "title": "Welcome to Privoss Chat",
+        "description": "You are now connected to Privoss Chat. This is a private and secure Matrix server operated by Privoss. For support or inquiries, please reach out to the administrator. Happy chatting!",
         "show_once": true
+    },
+
+    "room_directory": {
+        "servers": ["privoss.web.id"]
+    },
+
+    "integrations_ui_url": "",
+    "integrations_rest_url": "",
+    "integrations_widgets_urls": [],
+
+    "element_call": {
+        "use_exclusively": true,
+        "brand": "Privoss Call"
     },
 
     "setting_defaults": {
@@ -37,12 +51,11 @@
         "UIFeature.feedback": false,
         "UIFeature.identityServer": false,
         "UIFeature.thirdPartyId": false,
-        "UIFeature.locationSharing": false,
-        "UIFeature.allowCreatingPublicRooms": false,
-        "UIFeature.allowCreatingPublicSpaces": false,
-        "UIFeature.voip": false,
-        "UIFeature.widgets": false,
-        
+        "UIFeature.locationSharing": true,
+        "UIFeature.allowCreatingPublicRooms": true,
+        "UIFeature.allowCreatingPublicSpaces": true,
+        "UIFeature.voip": true,
+        "UIFeature.widgets": true,
         "UIFeature.registration": false,
         "UIFeature.passwordReset": false,
         "UIFeature.deactivate": false

@@ -1,0 +1,21 @@
+{
+    email username@your-domain.com
+}
+
+matrix-rtc.your-domain.com {
+    handle /_matrix/* {
+        reverse_proxy 127.0.0.1:8080
+    }
+
+    handle_path /livekit/jwt/* {
+        reverse_proxy 127.0.0.1:8080
+    }
+
+    handle_path /livekit/sfu/* {
+        reverse_proxy 127.0.0.1:7880
+    }
+
+    handle {
+        respond 404
+    }
+}

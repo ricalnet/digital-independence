@@ -207,7 +207,7 @@ enable_3pid_changes: false
 
 # SSO only. To roll back, set enabled: true.
 password_config:
-  enabled: false
+  enabled: true
 
 # =============================================================================
 # CAPTCHA (unused while registration is closed)
@@ -225,6 +225,7 @@ recaptcha_siteverify_api: "https://www.recaptcha.net/recaptcha/api/siteverify"
 # app_service_config_files:
 #   - /data/mautrix-telegram-registration.yaml
 #   - /data/mautrix-whatsapp-registration.yaml
+#   - /data/matrix-rtc.yaml
 
 # =============================================================================
 # RETENTION POLICY (90 DAYS)
@@ -368,21 +369,27 @@ delete_stale_devices_after: 180d
 # Needed by Element Call (also enables delayed events)
 max_event_delay_duration: 24h
 experimental_features:
+  msc3266_enabled: true
+  msc4143_enabled: true
   msc4222_enabled: true
+  msc4502_enabled: true
+  msc4512_enabled: true
 
-# Uncomment ONLY after LiveKit + lk-jwt-service are running, and add
-# msc4143_enabled: true under experimental_features:
-# matrix_rtc:
-#   transports:
-#     - type: livekit
-#       livekit_service_url: "https://rtc.your-domain.com/livekit/jwt"
+matrix_rtc:
+  advertise_msc4195_stable: true
+  transports:
+    - type: m.livekit
+      url: wss://matrix-rtc.your-domain.com/livekit/sfu
+    - type: livekit
+      url: wss://matrix-rtc.your-domain.com/livekit/sfu
+      livekit_service_url: https://matrix-rtc.your-domain.com/livekit/jwt
 
 # Legacy 1:1 calls, after coturn is running:
 # turn_uris:
 #   - "turn:turn.your-domain.com:3478?transport=udp"
 #   - "turn:turn.your-domain.com:3478?transport=tcp"
 # turn_shared_secret: "CHANGE_ME_TURN_SECRET"
-# turn_user_lifetime: 1h
+# turn_user_lifetime: 1d
 # turn_allow_guests: false
 
 # =============================================================================
